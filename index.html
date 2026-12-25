@@ -1,0 +1,250 @@
+
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>মেসার্স নোহা ট্রেডিং</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f1f5f9;color:#172033}
+header{background:#123c35;color:white;padding:22px;text-align:center}
+header h2{margin:0 0 8px}
+.container{max-width:1100px;margin:auto;padding:16px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.stat,.panel{background:white;padding:17px;border-radius:12px;box-shadow:0 2px 8px #0001}
+.stat h3{font-size:14px;color:#64748b}
+.stat strong{font-size:24px}
+button{border:0;border-radius:7px;padding:10px 14px;cursor:pointer;font-weight:bold}
+.add{background:#087e55;color:white}
+.print{background:#2459a6;color:white}
+.delete{background:#dc3545;color:white}
+.small{padding:6px 10px;margin:2px}
+input{padding:11px;border:1px solid #ccd4df;border-radius:7px;width:100%;margin:5px 0 12px}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}
+.toolbar input{flex:1;min-width:180px;margin:0}
+.panel{margin-top:15px;overflow:auto}
+table{width:100%;border-collapse:collapse;min-width:650px}
+th,td{padding:12px;border-bottom:1px solid #eee;text-align:left}
+th{background:#edf3f1}
+.product-img{width:48px;height:48px;object-fit:cover;border-radius:6px}
+form{max-width:500px}
+.hidden{display:none}
+.note{color:#64748b;font-size:13px}
+@media(max-width:600px){
+.stats{grid-template-columns:1fr}
+header h2{font-size:20px}
+.container{padding:10px}
+}
+@media print{
+header,.toolbar,.no-print,.stats,.note{display:none!important}
+body{background:white}
+.panel{box-shadow:none}
+}
+</style>
+</head>
+<body>
+
+<header>
+<h2>মেসার্স নোহা ট্রেডিং</h2>
+<div>স্টক ও হিসাব ব্যবস্থাপনা</div>
+</header>
+
+<div class="container">
+
+<div class="stats">
+<div class="stat">
+<h3>মোট পণ্য</h3>
+<strong id="totalProducts">0</strong>
+</div>
+<div class="stat">
+<h3>মোট স্টক</h3>
+<strong id="totalStock">0</strong>
+</div>
+<div class="stat">
+<h3>স্টকের মোট মূল্য</h3>
+<strong id="totalValue">৳0</strong>
+</div>
+</div>
+
+<div class="toolbar no-print">
+<button class="add" onclick="showForm()">+ নতুন পণ্য যোগ করুন</button>
+<button class="print" onclick="window.print()">স্টক প্রিন্ট করুন</button>
+<input id="search" placeholder="পণ্যের নাম দিয়ে খুঁজুন..." oninput="render()">
+</div>
+
+<div class="panel hidden no-print" id="formPanel">
+<h3>নতুন পণ্যের তথ্য</h3>
+<form id="productForm">
+<label>পণ্যের নাম</label>
+<input id="name" required placeholder="পণ্যের নাম লিখুন">
+
+<label>পণ্যের সাইজ</label>
+<input id="size" placeholder="যেমন: ১ ইঞ্চি / বড় / ছোট">
+
+<label>ক্রয় মূল্য (টাকা)</label>
+<input id="buy" type="number" min="0" required>
+
+<label>বিক্রয় মূল্য (টাকা)</label>
+<input id="price" type="number" min="0" required>
+
+<label>পরিমাণ / স্টক</label>
+<input id="stock" type="number" min="0" required>
+
+<label>পণ্যের ছবি</label>
+<input id="photo" type="file" accept="image/*">
+
+<button class="add" type="submit">পণ্য সংরক্ষণ করুন</button>
+<button type="button" onclick="hideForm()">বন্ধ করুন</button>
+</form>
+</div>
+
+<div class="panel">
+<h3>পণ্যের তালিকা</h3>
+<table>
+<thead>
+<tr>
+<th>ছবি</th>
+<th>পণ্যের নাম</th>
+<th>সাইজ</th>
+<th>দাম</th>
+<th>স্টক</th>
+<th class="no-print">কাজ</th>
+</tr>
+</thead>
+<tbody id="productList"></tbody>
+</table>
+<p id="empty" class="note">এখনো কোনো পণ্য যোগ করা হয়নি।</p>
+</div>
+
+<p class="note">প্রাথমিক সংস্করণ: তথ্য এই ব্রাউজারেই সংরক্ষিত থাকবে। অন্য মোবাইল ও কম্পিউটারে একই তথ্য দেখতে পরবর্তী ধাপে অনলাইন ডেটাবেস যুক্ত করতে হবে।</p>
+
+</div>
+
+<script>
+let products = JSON.parse(localStorage.getItem("noha_products") || "[]");
+
+function save(){
+localStorage.setItem("noha_products",JSON.stringify(products));
+render();
+}
+
+function showForm(){
+document.getElementById("formPanel").classList.remove("hidden");
+}
+function hideForm(){
+document.getElementById("formPanel").classList.add("hidden");
+}
+
+document.getElementById("productForm").addEventListener("submit",function(e){
+e.preventDefault();
+
+const file=document.getElementById("photo").files[0];
+
+function addProduct(photo){
+products.push({
+id:Date.now(),
+name:document.getElementById("name").value,
+size:document.getElementById("size").value,
+buy:Number(document.getElementById("buy").value),
+price:Number(document.getElementById("price").value),
+stock:Number(document.getElementById("stock").value),
+photo:photo
+});
+save();
+e.target.reset();
+hideForm();
+alert("পণ্য সংরক্ষণ হয়েছে!");
+}
+
+if(file){
+const reader=new FileReader();
+reader.onload=()=>addProduct(reader.result);
+reader.readAsDataURL(file);
+}else{
+addProduct("");
+}
+});
+
+function changeStock(id,amount){
+let p=products.find(x=>x.id===id);
+if(!p)return;
+if(p.stock+amount<0){
+alert("স্টক শূন্যের নিচে হতে পারবে না");
+return;
+}
+p.stock+=amount;
+save();
+}
+
+function removeProduct(id){
+if(confirm("পণ্যটি মুছে ফেলতে চান?")){
+products=products.filter(x=>x.id!==id);
+save();
+}
+}
+
+function render(){
+const list=document.getElementById("productList");
+const query=document.getElementById("search").value.toLowerCase();
+list.innerHTML="";
+
+const filtered=products.filter(p=>p.name.toLowerCase().includes(query));
+
+document.getElementById("empty").style.display=filtered.length?"none":"block";
+
+filtered.forEach(p=>{
+const tr=document.createElement("tr");
+
+const img=document.createElement("img");
+img.className="product-img";
+img.alt="পণ্যের ছবি";
+img.src=p.photo||"";
+
+const td1=document.createElement("td");
+td1.appendChild(img);
+
+const td2=document.createElement("td");
+td2.textContent=p.name;
+
+const td3=document.createElement("td");
+td3.textContent=p.size||"-";
+
+const td4=document.createElement("td");
+td4.textContent="৳"+p.price;
+
+const td5=document.createElement("td");
+td5.textContent=p.stock;
+
+const td6=document.createElement("td");
+td6.className="no-print";
+
+const minus=document.createElement("button");
+minus.className="small";
+minus.textContent="-";
+minus.onclick=()=>changeStock(p.id,-1);
+
+const plus=document.createElement("button");
+plus.className="small add";
+plus.textContent="+";
+plus.onclick=()=>changeStock(p.id,1);
+
+const del=document.createElement("button");
+del.className="small delete";
+del.textContent="মুছুন";
+del.onclick=()=>removeProduct(p.id);
+
+td6.append(minus,plus,del);
+tr.append(td1,td2,td3,td4,td5,td6);
+list.appendChild(tr);
+});
+
+document.getElementById("totalProducts").textContent=products.length;
+document.getElementById("totalStock").textContent=products.reduce((s,p)=>s+p.stock,0);
+document.getElementById("totalValue").textContent="৳"+products.reduce((s,p)=>s+p.stock*p.buy,0).toLocaleString("en-US");
+}
+
+render();
+</script>
+</body>
+</html>
